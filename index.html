@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Future Skill Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0B1220;
+    --panel:#111B2E;
+    --panel-2:#16223A;
+    --line:#243352;
+    --text:#E8EDF5;
+    --muted:#8B97AE;
+    --cyan:#4CC9F0;
+    --mint:#6EE7B7;
+    --amber:#F4A340;
+    --red:#FB7185;
+    --violet:#A78BFA;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(1200px 800px at 80% -10%, #16233d 0%, #0B1220 55%), var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  ::selection{background:var(--cyan);color:#0B1220;}
+
+  #app{display:flex;min-height:100vh;}
+
+  /* SIDEBAR */
+  .sidebar{
+    width:230px;flex-shrink:0;background:var(--panel);
+    border-right:1px solid var(--line);
+    padding:24px 14px;display:flex;flex-direction:column;gap:4px;
+    position:sticky;top:0;height:100vh;
+  }
+  .brand{
+    font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;
+    letter-spacing:.02em;padding:6px 10px 18px 10px;color:var(--text);
+    display:flex;align-items:center;gap:8px;
+  }
+  .brand .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);}
+  .nav-item{
+    display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
+    color:var(--muted);text-decoration:none;font-size:13.5px;font-weight:500;cursor:pointer;
+    border:1px solid transparent;transition:.15s;
+  }
+  .nav-item:hover{background:var(--panel-2);color:var(--text);}
+  .nav-item.active{background:var(--panel-2);color:var(--cyan);border-color:var(--line);}
+  .nav-num{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-left:auto;}
+
+  .sidebar-foot{margin-top:auto;padding:10px;font-size:11px;color:var(--muted);border-top:1px solid var(--line);padding-top:14px;}
+
+  /* MAIN */
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;}
+  .hud{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 32px;border-bottom:1px solid var(--line);
+    background:rgba(17,27,46,.6);backdrop-filter:blur(6px);
+    position:sticky;top:0;z-index:5;
+  }
+  .hud-title{font-size:13px;color:var(--muted);}
+  .hud-name{color:var(--text);font-weight:600;}
+  .hud-score{display:flex;align-items:center;gap:10px;}
+  .gauge{width:40px;height:40px;position:relative;}
+  .gauge svg{transform:rotate(-90deg);}
+  .gauge-val{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;}
+  .badge{
+    font-family:'JetBrains Mono',monospace;font-size:10px;padding:3px 8px;border-radius:20px;
+    border:1px solid var(--line);color:var(--muted);
+  }
+
+  .content{padding:36px 40px 80px 40px;max-width:1040px;}
+
+  /* HOME */
+  .hero{padding:60px 0 40px 0;position:relative;}
+  .eyebrow{font-family:'JetBrains Mono',monospace;color:var(--cyan);font-size:12px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:16px;}
+  .hero h1{font-size:44px;line-height:1.12;margin:0 0 18px 0;font-weight:700;max-width:640px;}
+  .hero p{color:var(--muted);font-size:16px;max-width:520px;line-height:1.6;margin-bottom:32px;}
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap;}
+  .btn{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:14px;padding:13px 22px;border-radius:10px;
+    border:1px solid transparent;cursor:pointer;transition:.15s;
+  }
+  .btn-primary{background:var(--cyan);color:#06121F;}
+  .btn-primary:hover{background:#6cd6f5;}
+  .btn-ghost{background:transparent;color:var(--text);border-color:var(--line);}
+  .btn-ghost:hover{border-color:var(--cyan);color:var(--cyan);}
+
+  .orbit-wrap{position:absolute;right:-40px;top:20px;width:340px;height:340px;opacity:.9;}
+  @media(max-width:1000px){.orbit-wrap{display:none;}}
+  .orbit-node{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px var(--mint);}
+  .orbit-ring{position:absolute;border:1px dashed var(--line);border-radius:50%;}
+
+  .home-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px;}
+  .mini-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;}
+  .mini-card .n{font-family:'JetBrains Mono',monospace;color:var(--cyan);font-size:22px;font-weight:700;}
+  .mini-card .l{color:var(--muted);font-size:12.5px;margin-top:4px;}
+
+  /* GENERIC CARD/SECTION */
+  .section-title{font-size:24px;font-weight:700;margin:0 0 6px 0;}
+  .section-sub{color:var(--muted);font-size:14px;margin-bottom:28px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:24px;margin-bottom:20px;}
+  .card h3{margin:0 0 14px 0;font-size:15px;}
+  label.field-label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:6px;font-weight:500;}
+  input[type=text],input[type=number],select{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:11px 12px;border-radius:9px;font-family:'Inter',sans-serif;font-size:14px;margin-bottom:16px;
+  }
+  input:focus,select:focus{outline:none;border-color:var(--cyan);}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .check-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:8px;}
+  .check-pill{
+    display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:9px;
+    background:var(--panel-2);border:1px solid var(--line);font-size:13px;cursor:pointer;
+  }
+  .check-pill:has(input:checked){border-color:var(--mint);color:var(--mint);}
+  .check-pill input{accent-color:var(--mint);}
+
+  /* Assessment stars */
+  .assess-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--line);gap:14px;flex-wrap:wrap;}
+  .assess-row:last-child{border-bottom:none;}
+  .assess-label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;min-width:220px;}
+  .stars{display:flex;gap:6px;}
+  .star-btn{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--muted);
+    padding:8px 14px;border-radius:8px;font-size:12.5px;cursor:pointer;font-family:'JetBrains Mono',monospace;
+  }
+  .star-btn.active{background:var(--cyan);color:#06121F;border-color:var(--cyan);}
+
+  /* Prediction / orbit map */
+  .match-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;}
+  .match-pct{font-family:'JetBrains Mono',monospace;font-size:40px;font-weight:700;color:var(--cyan);}
+  .skill-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+  .tag{padding:6px 12px;border-radius:20px;font-size:12.5px;font-family:'JetBrains Mono',monospace;}
+  .tag-have{background:rgba(110,231,183,.12);color:var(--mint);border:1px solid rgba(110,231,183,.35);}
+  .tag-need{background:rgba(251,113,133,.1);color:var(--red);border:1px solid rgba(251,113,133,.3);}
+
+  .constellation{position:relative;width:100%;height:320px;margin-top:24px;}
+  .center-node{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:74px;height:74px;border-radius:50%;background:var(--panel-2);border:2px solid var(--cyan);
+    display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 0 30px rgba(76,201,240,.35);z-index:3;
+  }
+  .skill-node{
+    position:absolute;transform:translate(-50%,-50%);padding:7px 12px;border-radius:20px;
+    font-size:11.5px;font-family:'JetBrains Mono',monospace;white-space:nowrap;z-index:2;
+    border:1px solid var(--line);background:var(--panel-2);
+  }
+  .skill-node.have{border-color:var(--mint);color:var(--mint);}
+  .skill-node.need{border-color:var(--red);color:var(--red);}
+  .constellation svg{position:absolute;inset:0;width:100%;height:100%;z-index:1;}
+
+  .demand-score-box{display:flex;align-items:center;gap:18px;}
+  .demand-num{font-family:'JetBrains Mono',monospace;font-size:34px;font-weight:700;color:var(--amber);}
+
+  /* Roadmap */
+  .roadmap{display:flex;flex-direction:column;}
+  .month-block{display:flex;gap:18px;align-items:flex-start;}
+  .month-marker{
+    display:flex;flex-direction:column;align-items:center;width:36px;flex-shrink:0;
+  }
+  .month-dot{width:14px;height:14px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);}
+  .month-line{width:2px;flex:1;background:var(--line);margin-top:4px;}
+  .month-card{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:22px;}
+  .month-card h4{margin:0 0 12px 0;font-size:14px;color:var(--cyan);font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.06em;}
+  .roadmap-item{display:flex;align-items:center;gap:10px;padding:8px 0;font-size:14px;}
+  .roadmap-item input{accent-color:var(--mint);width:16px;height:16px;}
+  .roadmap-item.done span{color:var(--muted);text-decoration:line-through;}
+
+  /* Trends table */
+  table{width:100%;border-collapse:collapse;}
+  th{text-align:left;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 14px;border-bottom:1px solid var(--line);}
+  td{padding:14px;border-bottom:1px solid var(--line);font-size:14px;}
+  tr:last-child td{border-bottom:none;}
+
+  /* Gap analysis bars */
+  .gap-row{margin-bottom:16px;}
+  .gap-row .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:6px;}
+  .bar-track{height:10px;background:var(--panel-2);border-radius:6px;overflow:hidden;border:1px solid var(--line);}
+  .bar-fill{height:100%;border-radius:6px;}
+  .rec-box{display:flex;gap:14px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--cyan);border-radius:12px;padding:18px;}
+  .rec-box .icon{font-size:26px;}
+
+  /* readiness levels */
+  .level-scale{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap;}
+  .level-chip{font-size:11px;font-family:'JetBrains Mono',monospace;padding:5px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted);}
+  .level-chip.current{border-color:currentColor;font-weight:700;}
+
+  .empty-hint{color:var(--muted);font-size:13.5px;background:var(--panel-2);border:1px dashed var(--line);padding:16px;border-radius:10px;}
+
+  @media(max-width:800px){
+    #app{flex-direction:column;}
+    .sidebar{position:relative;width:100%;height:auto;flex-direction:row;overflow-x:auto;}
+    .brand{display:none;}
+    .content{padding:24px 18px;}
+    .home-grid{grid-template-columns:1fr 1fr;}
+    .form-row{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <nav class="sidebar">
+    <div class="brand"><span class="dot"></span>SKILLFORGE</div>
+    <div class="nav-item" data-route="home">🏠 <span>Home</span></div>
+    <div class="nav-item" data-route="profile">👤 <span>Profile</span><span class="nav-num">01</span></div>
+    <div class="nav-item" data-route="assessment">🧠 <span>Assessment</span><span class="nav-num">02</span></div>
+    <div class="nav-item" data-route="prediction">🔮 <span>Prediction</span><span class="nav-num">03</span></div>
+    <div class="nav-item" data-route="roadmap">🗺️ <span>Roadmap</span><span class="nav-num">04</span></div>
+    <div class="nav-item" data-route="trends">📊 <span>Trends</span></div>
+    <div class="nav-item" data-route="gap">🧩 <span>Gap Analysis</span></div>
+    <div class="sidebar-foot">Future Skill Predictor<br>v1.0 · session only</div>
+  </nav>
+
+  <div class="main">
+    <header class="hud">
+      <div class="hud-title">Welcome, <span class="hud-name" id="hud-name">Explorer</span></div>
+      <div class="hud-score">
+        <span class="badge" id="hud-level">Not assessed</span>
+        <div class="gauge">
+          <svg width="40" height="40" viewBox="0 0 40 40">
+            <circle cx="20" cy="20" r="16" fill="none" stroke="#243352" stroke-width="4"/>
+            <circle id="gauge-ring" cx="20" cy="20" r="16" fill="none" stroke="#4CC9F0" stroke-width="4" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="100.5"/>
+          </svg>
+          <div class="gauge-val" id="gauge-val">--</div>
+        </div>
+      </div>
+    </header>
+    <main class="content" id="page-content"></main>
+  </div>
+</div>
+
+<script>
+/* ============== DATA ============== */
+const SKILLS = {
+  python:{label:'Python',emoji:'🐍',demand:88},
+  java:{label:'Java',emoji:'☕',demand:70},
+  javascript:{label:'JavaScript',emoji:'📜',demand:80},
+  cpp:{label:'C++',emoji:'⚙️',demand:65},
+  dataStructures:{label:'Data Structures',emoji:'🧱',demand:82},
+  algorithms:{label:'Algorithms',emoji:'🧮',demand:80},
+  machineLearning:{label:'Machine Learning',emoji:'🤖',demand:96},
+  deepLearning:{label:'Deep Learning',emoji:'🧠',demand:94},
+  dataAnalysis:{label:'Data Analysis',emoji:'📊',demand:88},
+  cloudComputing:{label:'Cloud Computing',emoji:'☁️',demand:90},
+  cybersecurity:{label:'Cybersecurity',emoji:'🛡️',demand:94},
+  networking:{label:'Networking',emoji:'🌐',demand:75},
+  iot:{label:'IoT',emoji:'📡',demand:78},
+  basicElectronics:{label:'Basic Electronics',emoji:'🔌',demand:60},
+  problemSolving:{label:'Problem Solving',emoji:'🧩',demand:85},
+  sql:{label:'SQL',emoji:'🗄️',demand:78},
+  softwareEngineering:{label:'Software Engineering',emoji:'🏗️',demand:82},
+  webDevelopment:{label:'Web Development',emoji:'🌍',demand:83},
+  mobileDevelopment:{label:'Mobile Development',emoji:'📱',demand:75},
+  uiUxDesign:{label:'UI/UX Design',emoji:'🎨',demand:72},
+  devops:{label:'DevOps',emoji:'🔧',demand:85},
+  blockchain:{label:'Blockchain',emoji:'⛓️',demand:68},
+  gameDevelopment:{label:'Game Development',emoji:'🎮',demand:66},
+  dataEngineering:{label:'Data Engineering',emoji:'🗃️',demand:87},
+  robotics:{label:'Robotics',emoji:'🦾',demand:80},
+  arVr:{label:'AR/VR Development',emoji:'🥽',demand:70},
+  qaTesting:{label:'QA & Testing',emoji:'🧪',demand:65},
+  embeddedSystems:{label:'Embedded Systems',emoji:'🔩',demand:74},
+  productManagement:{label:'Product Management',emoji:'🧭',demand:78},
+};
+
+const CAREERS = {
+  aiEngineer:{label:'AI Engineer',emoji:'🤖',cat:'Data & AI',req:{python:3,dataStructures:2,machineLearning:3,deepLearning:3,dataAnalysis:2,cloudComputing:2,problemSolving:2}},
+  dataScientist:{label:'Data Scientist',emoji:'📈',cat:'Data & AI',req:{python:3,dataStructures:2,machineLearning:2,dataAnalysis:3,sql:2,cloudComputing:1,problemSolving:2}},
+  dataAnalyst:{label:'Data Analyst',emoji:'📊',cat:'Data & AI',req:{python:2,dataAnalysis:3,sql:3,dataStructures:1,problemSolving:2}},
+  dataEngineer:{label:'Data Engineer',emoji:'🗃️',cat:'Data & AI',req:{python:2,sql:3,cloudComputing:2,dataStructures:2,softwareEngineering:2,dataEngineering:3}},
+
+  softwareDeveloper:{label:'Software Developer',emoji:'💻',cat:'Software & Web',req:{python:2,java:2,javascript:2,dataStructures:3,algorithms:3,softwareEngineering:2,problemSolving:2}},
+  fullStackDeveloper:{label:'Full-Stack Developer',emoji:'🌐',cat:'Software & Web',req:{javascript:3,webDevelopment:3,python:1,dataStructures:2,softwareEngineering:2,sql:1}},
+  mobileDeveloper:{label:'Mobile App Developer',emoji:'📱',cat:'Software & Web',req:{javascript:2,java:2,mobileDevelopment:3,dataStructures:1,softwareEngineering:2}},
+  gameDeveloper:{label:'Game Developer',emoji:'🎮',cat:'Software & Web',req:{cpp:3,gameDevelopment:3,algorithms:2,dataStructures:2,problemSolving:2}},
+  qaEngineer:{label:'QA / Test Engineer',emoji:'🧪',cat:'Software & Web',req:{qaTesting:3,dataStructures:1,softwareEngineering:2,problemSolving:2}},
+
+  cybersecurityAnalyst:{label:'Cybersecurity Analyst',emoji:'🛡️',cat:'Security & Infrastructure',req:{networking:3,cybersecurity:3,python:2,cloudComputing:2,problemSolving:2}},
+  cloudEngineer:{label:'Cloud Engineer',emoji:'☁️',cat:'Security & Infrastructure',req:{cloudComputing:3,networking:2,python:2,java:1,dataStructures:1,problemSolving:2}},
+  devopsEngineer:{label:'DevOps Engineer',emoji:'🔧',cat:'Security & Infrastructure',req:{cloudComputing:3,devops:3,networking:2,python:1,softwareEngineering:1}},
+  networkEngineer:{label:'Network Engineer',emoji:'🌐',cat:'Security & Infrastructure',req:{networking:3,cybersecurity:2,cloudComputing:1,problemSolving:1}},
+  databaseAdmin:{label:'Database Administrator',emoji:'🗄️',cat:'Security & Infrastructure',req:{sql:3,dataStructures:1,cloudComputing:1,cybersecurity:1,problemSolving:1}},
+  blockchainDeveloper:{label:'Blockchain Developer',emoji:'⛓️',cat:'Security & Infrastructure',req:{blockchain:3,python:2,javascript:2,dataStructures:2,cybersecurity:1}},
+
+  iotEngineer:{label:'IoT Engineer',emoji:'📡',cat:'Hardware & IoT',req:{basicElectronics:3,iot:3,python:2,cloudComputing:2,networking:2,problemSolving:1}},
+  roboticsEngineer:{label:'Robotics Engineer',emoji:'🦾',cat:'Hardware & IoT',req:{basicElectronics:3,robotics:3,python:2,embeddedSystems:2,problemSolving:2}},
+  embeddedEngineer:{label:'Embedded Systems Engineer',emoji:'🔩',cat:'Hardware & IoT',req:{embeddedSystems:3,basicElectronics:3,cpp:2,iot:1,problemSolving:1}},
+  arVrDeveloper:{label:'AR/VR Developer',emoji:'🥽',cat:'Hardware & IoT',req:{arVr:3,gameDevelopment:2,cpp:1,problemSolving:1}},
+
+  uiUxDesigner:{label:'UI/UX Designer',emoji:'🎨',cat:'Design & Product',req:{uiUxDesign:3,webDevelopment:1,problemSolving:1}},
+  productManager:{label:'Product Manager',emoji:'🧭',cat:'Design & Product',req:{productManagement:3,dataAnalysis:1,problemSolving:2,softwareEngineering:1}},
+};
+
+const ASSESS_SKILLS = ['python','java','javascript','cpp','dataStructures','algorithms','machineLearning','deepLearning','dataAnalysis','cloudComputing','cybersecurity','networking','iot','basicElectronics','sql','softwareEngineering','webDevelopment','mobileDevelopment','uiUxDesign','devops','blockchain','gameDevelopment','dataEngineering','robotics','arVr','qaTesting','embeddedSystems','productManagement','problemSolving'];
+const LEVELS = ['No Experience','Beginner','Intermediate','Advanced'];
+const LEVEL_PCT = [4,32,64,92];
+
+const TRENDS = [
+  {skill:'Artificial Intelligence',emoji:'🤖',demand:'Very High',growth:'Growing'},
+  {skill:'Cybersecurity',emoji:'🛡️',demand:'Very High',growth:'Growing'},
+  {skill:'Cloud Computing',emoji:'☁️',demand:'High',growth:'Growing'},
+  {skill:'Data Science',emoji:'📊',demand:'High',growth:'Growing'},
+  {skill:'IoT',emoji:'📡',demand:'Growing',growth:'Growing'},
+];
+
+const TOPIC_LABEL = {
+  python:'Python Fundamentals',java:'Java Essentials',javascript:'JavaScript Basics',cpp:'C++ Foundations',
+  dataStructures:'Data Structures',algorithms:'Algorithms',machineLearning:'Machine Learning Basics',
+  deepLearning:'Deep Learning',dataAnalysis:'Data Analysis',cloudComputing:'Cloud Fundamentals',
+  cybersecurity:'Cybersecurity Essentials',networking:'Networking Basics',iot:'IoT Systems',
+  basicElectronics:'Basic Electronics',sql:'SQL & Databases',softwareEngineering:'Software Engineering Practices',
+  webDevelopment:'Web Development',mobileDevelopment:'Mobile App Development',uiUxDesign:'UI/UX Design Principles',
+  devops:'DevOps & CI/CD',blockchain:'Blockchain Fundamentals',gameDevelopment:'Game Development',
+  dataEngineering:'Data Pipelines & Engineering',robotics:'Robotics Fundamentals',arVr:'AR/VR Development',
+  qaTesting:'QA & Test Automation',embeddedSystems:'Embedded Systems',productManagement:'Product Management',
+  problemSolving:'Problem Solving Practice'
+};
+
+/* ============== STATE (in-memory only) ============== */
+const state = {
+  route:'home',
+  profile:{name:'',department:'',year:'',programming:[],technical:[],interests:[],career:'aiEngineer'},
+  assessment:{}, // skillKey -> 0..3
+  projects:0,
+  roadmapDone:{}, // key -> bool
+};
+
+/* ============== HELPERS ============== */
+function currentPct(skillKey){
+  const lvl = state.assessment[skillKey];
+  if(lvl===undefined) return 0;
+  return LEVEL_PCT[lvl];
+}
+function careerData(){ return CAREERS[state.profile.career]; }
+
+function computeMatch(){
+  const req = careerData().req;
+  let wsum=0, wtotal=0;
+  Object.entries(req).forEach(([k,w])=>{
+    wtotal+=w;
+    wsum += w * Math.min(currentPct(k)/100,1);
+  });
+  return wtotal? Math.round((wsum/wtotal)*100) : 0;
+}
+function computeDemandScore(){
+  const req = careerData().req;
+  let wsum=0,wtotal=0;
+  Object.entries(req).forEach(([k,w])=>{ wtotal+=w; wsum += w*SKILLS[k].demand; });
+  return wtotal? Math.round(wsum/wtotal) : 0;
+}
+function haveSkills(){
+  const req = careerData().req;
+  return Object.keys(req).filter(k=>currentPct(k)>=60);
+}
+function needSkills(){
+  const req = careerData().req;
+  return Object.keys(req).filter(k=>currentPct(k)<60)
+    .sort((a,b)=> (req[b]*SKILLS[b].demand)-(req[a]*SKILLS[a].demand));
+}
+function roadmapPlan(){
+  const missing = needSkills();
+  const months = [[],[],[],[]];
+  missing.forEach((k,i)=> months[Math.min(i%4, 3)].push(k));
+  // balance: simple round robin already spreads; re-chunk sequentially instead for readability
+  const chunked=[[],[],[],[]];
+  missing.forEach((k,i)=> chunked[Math.floor(i/2) % 4 === undefined ? 3 : Math.min(Math.floor(i/2),3)].push(k));
+  return chunked;
+}
+function roadmapProgressPct(){
+  const plan = roadmapPlan();
+  const items = [];
+  plan.forEach((arr,mi)=> arr.forEach(k=> items.push('m'+mi+'-'+k)));
+  items.push('cap-1','cap-2');
+  if(items.length===0) return 100;
+  const done = items.filter(it=> state.roadmapDone[it]).length;
+  return Math.round((done/items.length)*100);
+}
+function readinessScore(){
+  const match = computeMatch();
+  const demand = computeDemandScore();
+  const roadmap = roadmapProgressPct();
+  const projScore = Math.min(state.projects,5)/5*100;
+  const score = 0.35*match + 0.25*demand + 0.20*roadmap + 0.20*projScore;
+  return Math.round(score);
+}
+function readinessLevel(score){
+  if(score<=30) return {label:'Beginner',emoji:'🔴',color:'#FB7185'};
+  if(score<=50) return {label:'Developing',emoji:'🟠',color:'#F4A340'};
+  if(score<=70) return {label:'Growing',emoji:'🟡',color:'#FACC15'};
+  if(score<=85) return {label:'Future Ready',emoji:'🟢',color:'#6EE7B7'};
+  return {label:'Highly Prepared',emoji:'🔵',color:'#4CC9F0'};
+}
+function barColor(pct){
+  if(pct>=70) return {c:'#6EE7B7',sq:'🟩'};
+  if(pct>=40) return {c:'#FACC15',sq:'🟨'};
+  return {c:'#FB7185',sq:'🟥'};
+}
+
+/* ============== HUD ============== */
+function renderHud(){
+  document.getElementById('hud-name').textContent = state.profile.name || 'Explorer';
+  const hasAssessment = Object.keys(state.assessment).length>0;
+  const score = hasAssessment ? readinessScore() : null;
+  const gaugeVal = document.getElementById('gauge-val');
+  const ring = document.getElementById('gauge-ring');
+  const badge = document.getElementById('hud-level');
+  const circumference = 100.5;
+  if(score===null){
+    gaugeVal.textContent='--'; ring.setAttribute('stroke-dashoffset', circumference);
+    badge.textContent='Not assessed'; badge.style.color='#8B97AE'; badge.style.borderColor='#243352';
+  }else{
+    gaugeVal.textContent=score;
+    ring.setAttribute('stroke-dashoffset', circumference - (circumference*score/100));
+    const lvl = readinessLevel(score);
+    ring.setAttribute('stroke', lvl.color);
+    badge.textContent = lvl.emoji+' '+lvl.label;
+    badge.style.color = lvl.color; badge.style.borderColor = lvl.color;
+  }
+}
+
+/* ============== PAGES ============== */
+function pageHome(){
+  return `
+  <section class="hero">
+    <div class="orbit-wrap">
+      <div class="orbit-ring" style="width:340px;height:340px;left:0;top:0;"></div>
+      <div class="orbit-ring" style="width:220px;height:220px;left:60px;top:60px;"></div>
+      <div class="orbit-node" style="left:170px;top:8px;background:#4CC9F0;box-shadow:0 0 12px #4CC9F0;"></div>
+      <div class="orbit-node" style="left:300px;top:130px;"></div>
+      <div class="orbit-node" style="left:40px;top:200px;background:#F4A340;box-shadow:0 0 12px #F4A340;"></div>
+      <div class="orbit-node" style="left:240px;top:280px;background:#A78BFA;box-shadow:0 0 12px #A78BFA;"></div>
+      <div class="orbit-node" style="left:120px;top:300px;"></div>
+    </div>
+    <div class="eyebrow">// Career Intelligence Console</div>
+    <h1>🚀 Discover the Skills You Need for Tomorrow</h1>
+    <p>Analyze your current skills, explore future career opportunities, and build your personalized roadmap.</p>
+    <div class="btn-row">
+      <button class="btn btn-primary" data-action="goto" data-route="profile">Get Started</button>
+      <button class="btn btn-ghost" data-action="goto" data-route="trends">Explore Future Careers</button>
+    </div>
+  </section>
+  <div class="home-grid">
+    <div class="mini-card"><div class="n">6</div><div class="l">Career paths modeled</div></div>
+    <div class="mini-card"><div class="n">17</div><div class="l">Skills tracked</div></div>
+    <div class="mini-card"><div class="n">4</div><div class="l">Month learning roadmap</div></div>
+  </div>`;
+}
+
+function optionPill(id, groupArr, label, emoji){
+  const checked = groupArr.includes(id) ? 'checked' : '';
+  return `<label class="check-pill"><input type="checkbox" data-group-item="${id}" ${checked}/> ${emoji||''} ${label}</label>`;
+}
+
+function pageProfile(){
+  const p = state.profile;
+  const deptOpts = ['ECE','CSE','EEE','Mechanical','Civil','IT','Other'];
+  const yearOpts = ['1st Year','2nd Year','3rd Year','4th Year'];
+  return `
+  <h2 class="section-title">👤 Student Profile</h2>
+  <p class="section-sub">Tell us about yourself so the predictor can tailor its recommendations.</p>
+  <div class="card">
+    <h3>Basic Details</h3>
+    <div class="form-row">
+      <div>
+        <label class="field-label">Name</label>
+        <input type="text" id="f-name" placeholder="e.g. Aditi Sharma" value="${p.name}"/>
+      </div>
+      <div>
+        <label class="field-label">Department</label>
+        <select id="f-dept">
+          <option value="">Select department</option>
+          ${deptOpts.map(d=>`<option value="${d}" ${p.department===d?'selected':''}>${d}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label class="field-label">Year of Study</label>
+        <select id="f-year">
+          <option value="">Select year</option>
+          ${yearOpts.map(y=>`<option value="${y}" ${p.year===y?'selected':''}>${y}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label class="field-label">🎯 Career Goal</label>
+        <select id="f-career">
+          ${(()=>{
+            const cats = {};
+            Object.entries(CAREERS).forEach(([k,c])=>{ (cats[c.cat] = cats[c.cat]||[]).push([k,c]); });
+            return Object.entries(cats).map(([cat,list])=>
+              `<optgroup label="${cat}">${list.map(([k,c])=>`<option value="${k}" ${p.career===k?'selected':''}>${c.emoji} ${c.label}</option>`).join('')}</optgroup>`
+            ).join('');
+          })()}
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Current Programming Skills</h3>
+    <div class="check-grid" id="grp-programming">
+      ${['python','java','javascript','cpp'].map(k=>optionPill(k,p.programming,SKILLS[k].label,SKILLS[k].emoji)).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Technical Skills</h3>
+    <div class="check-grid" id="grp-technical">
+      ${['dataStructures','algorithms','basicElectronics','networking','cloudComputing','cybersecurity','iot','sql','softwareEngineering','dataAnalysis','machineLearning','deepLearning','webDevelopment','mobileDevelopment','uiUxDesign','devops','blockchain','gameDevelopment','dataEngineering','robotics','arVr','qaTesting','embeddedSystems','productManagement'].map(k=>optionPill(k,p.technical,SKILLS[k].label,SKILLS[k].emoji)).join('')}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Interests</h3>
+    <div class="check-grid" id="grp-interests">
+      ${optionPill('artificialIntelligence',p.interests,'Artificial Intelligence','🤖')}
+      ${optionPill('softwareDevelopment',p.interests,'Software Development','💻')}
+      ${optionPill('webMobile',p.interests,'Web & Mobile Apps','🌐')}
+      ${optionPill('cybersecurity',p.interests,'Cybersecurity','🛡️')}
+      ${optionPill('cloudComputing',p.interests,'Cloud & DevOps','☁️')}
+      ${optionPill('dataScience',p.interests,'Data Science','📈')}
+      ${optionPill('iot',p.interests,'IoT & Robotics','📡')}
+      ${optionPill('gamesArVr',p.interests,'Games & AR/VR','🎮')}
+      ${optionPill('designProduct',p.interests,'Design & Product','🎨')}
+    </div>
+  </div>
+
+  <button class="btn btn-primary" data-action="save-profile">Save Profile &amp; Continue →</button>
+  `;
+}
+
+function pageAssessment(){
+  const rows = ASSESS_SKILLS.map(k=>{
+    const cur = state.assessment[k];
+    return `<div class="assess-row">
+      <div class="assess-label">${SKILLS[k].emoji} ${SKILLS[k].label}</div>
+      <div class="stars">
+        ${LEVELS.map((l,i)=>`<button class="star-btn ${cur===i?'active':''}" data-action="set-level" data-skill="${k}" data-level="${i}">${'⭐'.repeat(i||0) || '—'} ${l}</button>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+  return `
+  <h2 class="section-title">🧠 Skill Assessment</h2>
+  <p class="section-sub">Rate your current level for each skill. This drives every prediction below.</p>
+  <div class="card">${rows}</div>
+  <div class="card">
+    <h3>📁 Projects Completed</h3>
+    <label class="field-label">How many real/portfolio projects have you completed?</label>
+    <input type="number" id="f-projects" min="0" value="${state.projects}" style="max-width:160px;"/>
+  </div>
+  <button class="btn btn-primary" data-action="save-assessment">Calculate My Future Skill Match →</button>
+  `;
+}
+
+function pagePrediction(){
+  if(Object.keys(state.assessment).length===0){
+    return `<h2 class="section-title">🔮 Future Skill Prediction</h2>
+    <div class="empty-hint">Complete the 🧠 Skill Assessment first — the prediction engine needs your current skill levels to generate a match.</div>`;
+  }
+  const c = careerData();
+  const match = computeMatch();
+  const demand = computeDemandScore();
+  const have = haveSkills();
+  const need = needSkills();
+
+  // constellation layout
+  const radiusHave = 95, radiusNeed = 140;
+  const nodesHtml = [];
+  const lines = [];
+  const cx=50, cy=50; // percent based, container is relative
+  function place(list, radius, cls){
+    const n = list.length || 1;
+    list.forEach((k,i)=>{
+      const angle = (i/n) * 2*Math.PI - Math.PI/2;
+      const x = 50 + (radius/3.4) * Math.cos(angle);
+      const y = 50 + (radius/3.4) * Math.sin(angle);
+      nodesHtml.push(`<div class="skill-node ${cls}" style="left:${x}%;top:${y}%;">${SKILLS[k].emoji} ${SKILLS[k].label}</div>`);
+      lines.push(`<line x1="50%" y1="50%" x2="${x}%" y2="${y}%" stroke="${cls==='have'?'#6EE7B7':'#FB7185'}" stroke-width="1" stroke-opacity="0.35"/>`);
+    });
+  }
+  place(have, radiusHave, 'have');
+  place(need, radiusNeed, 'need');
+
+  return `
+  <h2 class="section-title">🔮 Your Future Career Match</h2>
+  <p class="section-sub">Based on your profile and assessment.</p>
+
+  <div class="card">
+    <div class="match-header">
+      <div>
+        <div style="font-size:15px;color:var(--muted);margin-bottom:6px;">${c.emoji} ${c.label}</div>
+        <div class="match-pct">${match}% Match</div>
+      </div>
+      <div class="demand-score-box">
+        <div>
+          <div style="font-size:12px;color:var(--muted);">📈 Future Demand Score</div>
+          <div class="demand-num">${demand}<span style="font-size:16px;color:var(--muted);">/100</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="constellation">
+      <svg>${lines.join('')}</svg>
+      <div class="center-node">${c.emoji}</div>
+      ${nodesHtml.join('')}
+    </div>
+
+    <div style="margin-top:20px;">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Skills you already have</div>
+      <div class="skill-tags">${have.length? have.map(k=>`<span class="tag tag-have">✅ ${SKILLS[k].label}</span>`).join('') : '<span class="tag tag-need">Keep building — none yet at working proficiency</span>'}</div>
+    </div>
+    <div style="margin-top:16px;">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Skills you need to learn</div>
+      <div class="skill-tags">${need.length? need.map(k=>`<span class="tag tag-need">❌ ${SKILLS[k].label}</span>`).join('') : '<span class="tag tag-have">You cover every required skill 🎉</span>'}</div>
+    </div>
+  </div>
+  <button class="btn btn-primary" data-action="goto" data-route="roadmap">View My Learning Roadmap →</button>
+  `;
+}
+
+function pageRoadmap(){
+  if(Object.keys(state.assessment).length===0){
+    return `<h2 class="section-title">🗺️ Personalized Learning Roadmap</h2>
+    <div class="empty-hint">Complete the 🧠 Skill Assessment first so the roadmap can target your actual skill gaps.</div>`;
+  }
+  const plan = roadmapPlan();
+  const monthsHtml = plan.map((arr,mi)=>{
+    const isLast = mi===plan.length-1;
+    const extra = isLast ? [
+      {id:'cap-1',label:'🚀 Cloud Deployment'},
+      {id:'cap-2',label:'📁 Portfolio Development'}
+    ] : [];
+    const items = arr.map(k=>({id:'m'+mi+'-'+k,label:`${SKILLS[k].emoji} ${TOPIC_LABEL[k]}`})).concat(extra);
+    const rows = items.length ? items.map(it=>{
+      const done = !!state.roadmapDone[it.id];
+      return `<label class="roadmap-item ${done?'done':''}">
+        <input type="checkbox" data-action="toggle-roadmap" data-id="${it.id}" ${done?'checked':''}/>
+        <span>${it.label}</span>
+      </label>`;
+    }).join('') : `<div style="color:var(--muted);font-size:13px;">Nothing scheduled — you're ahead of plan.</div>`;
+    return `<div class="month-block">
+      <div class="month-marker"><div class="month-dot"></div>${mi<plan.length-1?'<div class="month-line"></div>':''}</div>
+      <div class="month-card"><h4>Month ${mi+1}</h4>${rows}</div>
+    </div>`;
+  }).join('');
+  const pct = roadmapProgressPct();
+  return `
+  <h2 class="section-title">🗺️ Personalized Learning Roadmap</h2>
+  <p class="section-sub">Sequenced to close your gaps for <strong>${careerData().emoji} ${careerData().label}</strong>. Progress: <span class="mono" style="color:var(--cyan);">${pct}%</span></p>
+  <div class="roadmap">${monthsHtml}</div>
+  `;
+}
+
+function pageTrends(){
+  return `
+  <h2 class="section-title">📊 Future Technology Trends</h2>
+  <p class="section-sub">Market signal across the domains this predictor tracks.</p>
+  <div class="card" style="padding:0;overflow:hidden;">
+    <table>
+      <thead><tr><th>Skill</th><th>Future Demand</th><th>Growth</th></tr></thead>
+      <tbody>
+        ${TRENDS.map(t=>`<tr><td>${t.emoji} ${t.skill}</td><td>🔥 ${t.demand}</td><td>📈 ${t.growth}</td></tr>`).join('')}
+      </tbody>
+    </table>
+  </div>
+  <button class="btn btn-ghost" data-action="goto" data-route="profile">Set this as my Career Goal →</button>
+  `;
+}
+
+function pageGap(){
+  if(Object.keys(state.assessment).length===0){
+    return `<h2 class="section-title">🧩 Skill Gap Analysis</h2>
+    <div class="empty-hint">Complete the 🧠 Skill Assessment first to see your gap analysis.</div>`;
+  }
+  const req = careerData().req;
+  const keys = Object.keys(req).sort((a,b)=>req[b]-req[a]);
+  const rows = keys.map(k=>{
+    const pct = currentPct(k);
+    const {c,sq} = barColor(pct);
+    return `<div class="gap-row">
+      <div class="top"><span>${sq} ${SKILLS[k].label}</span><span class="mono" style="color:${c};">${pct}%</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${c};"></div></div>
+    </div>`;
+  }).join('');
+
+  const need = needSkills();
+  let recSkill = need[0];
+  const rec = recSkill ? `
+    <div class="rec-box">
+      <div class="icon">🎯</div>
+      <div>
+        <div style="font-weight:700;margin-bottom:4px;">Learn ${SKILLS[recSkill].label} first</div>
+        <div style="color:var(--muted);font-size:13.5px;">It carries the highest priority for ${careerData().label} and currently has the largest gap relative to what the role demands.</div>
+      </div>
+    </div>` : `
+    <div class="rec-box">
+      <div class="icon">🏆</div>
+      <div><div style="font-weight:700;">You're covering every core requirement.</div>
+      <div style="color:var(--muted);font-size:13.5px;">Focus on depth — ship a portfolio project to convert skill into proof.</div></div>
+    </div>`;
+
+  return `
+  <h2 class="section-title">🧩 Skill Gap Analysis</h2>
+  <p class="section-sub">Current skills weighed against ${careerData().emoji} ${careerData().label} requirements.</p>
+  <div class="card">${rows}</div>
+  <div class="card"><h3>Recommended Next Skill</h3>${rec}</div>
+  ${pageReadinessCard()}
+  `;
+}
+
+function pageReadinessCard(){
+  const score = readinessScore();
+  const lvl = readinessLevel(score);
+  const bands = [
+    {r:'0–30',l:'Beginner',e:'🔴'},{r:'31–50',l:'Developing',e:'🟠'},
+    {r:'51–70',l:'Growing',e:'🟡'},{r:'71–85',l:'Future Ready',e:'🟢'},
+    {r:'86–100',l:'Highly Prepared',e:'🔵'},
+  ];
+  return `
+  <div class="card">
+    <h3>🚀 Your Future Readiness Score</h3>
+    <div style="display:flex;align-items:baseline;gap:10px;">
+      <div class="mono" style="font-size:38px;font-weight:700;color:${lvl.color};">${score}</div>
+      <div style="color:var(--muted);">/ 100 — ${lvl.emoji} ${lvl.label}</div>
+    </div>
+    <div style="color:var(--muted);font-size:12.5px;margin-top:8px;">Based on current skills, career-fit skill match, market demand, roadmap progress and projects completed.</div>
+    <div class="level-scale">
+      ${bands.map(b=>`<span class="level-chip ${b.l===lvl.label?'current':''}" style="${b.l===lvl.label?'color:'+lvl.color:''}">${b.e} ${b.r} → ${b.l}</span>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ============== ROUTER / EVENTS ============== */
+const ROUTES = { home:pageHome, profile:pageProfile, assessment:pageAssessment, prediction:pagePrediction, roadmap:pageRoadmap, trends:pageTrends, gap:pageGap };
+
+function render(){
+  document.querySelectorAll('.nav-item').forEach(el=> el.classList.toggle('active', el.dataset.route===state.route));
+  document.getElementById('page-content').innerHTML = ROUTES[state.route]();
+  renderHud();
+}
+
+document.querySelectorAll('.nav-item').forEach(el=>{
+  el.addEventListener('click', ()=>{ state.route = el.dataset.route; render(); window.scrollTo(0,0); });
+});
+
+document.getElementById('page-content').addEventListener('click', (e)=>{
+  const goto = e.target.closest('[data-action="goto"]');
+  if(goto){ state.route = goto.dataset.route; render(); window.scrollTo(0,0); return; }
+
+  const saveProfile = e.target.closest('[data-action="save-profile"]');
+  if(saveProfile){
+    state.profile.name = document.getElementById('f-name').value.trim();
+    state.profile.department = document.getElementById('f-dept').value;
+    state.profile.year = document.getElementById('f-year').value;
+    state.profile.career = document.getElementById('f-career').value;
+    state.profile.programming = [...document.querySelectorAll('#grp-programming input:checked')].map(i=>i.dataset.groupItem);
+    state.profile.technical = [...document.querySelectorAll('#grp-technical input:checked')].map(i=>i.dataset.groupItem);
+    state.profile.interests = [...document.querySelectorAll('#grp-interests input:checked')].map(i=>i.dataset.groupItem);
+    // seed assessment defaults from checked skills if not already rated
+    [...state.profile.programming, ...state.profile.technical].forEach(k=>{
+      if(state.assessment[k]===undefined) state.assessment[k]=1;
+    });
+    state.route='assessment'; render(); window.scrollTo(0,0);
+    return;
+  }
+
+  const setLevel = e.target.closest('[data-action="set-level"]');
+  if(setLevel){
+    state.assessment[setLevel.dataset.skill] = parseInt(setLevel.dataset.level,10);
+    render();
+    return;
+  }
+
+  const saveAssessment = e.target.closest('[data-action="save-assessment"]');
+  if(saveAssessment){
+    const pv = document.getElementById('f-projects');
+    state.projects = pv ? Math.max(0, parseInt(pv.value||'0',10)) : 0;
+    state.route='prediction'; render(); window.scrollTo(0,0);
+    return;
+  }
+
+  const toggleRoadmap = e.target.closest('[data-action="toggle-roadmap"]');
+  if(toggleRoadmap){
+    const id = toggleRoadmap.dataset.id;
+    state.roadmapDone[id] = !state.roadmapDone[id];
+    render();
+    return;
+  }
+});
+
+render();
+</script>
+</body>
+</html>
